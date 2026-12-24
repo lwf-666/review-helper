@@ -25,7 +25,7 @@ def by_llm(reviews):
               + "\n".join(f"{i}: {r}" for i, r in enumerate(reviews)))
     body = json.dumps({"model": os.environ["LLM_MODEL"], "messages": [{"role": "user", "content": prompt}]}).encode()
     req = urllib.request.Request(os.environ["LLM_URL"], body,
-        {"Content-Type": "application/json", "Authorization": "Bearer " + os.environ["LLM_KEY"]})
+                {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0", "Authorization": "Bearer " + os.environ["LLM_KEY"]})
     text = json.load(urllib.request.urlopen(req, timeout=60))["choices"][0]["message"]["content"]
     items = json.loads(text[text.index("["):text.rindex("]") + 1])
     for it in items:  # 去掉模型编造的编号
@@ -40,7 +40,9 @@ def analyze(reviews):
         try:
             items, mode = by_llm(reviews), "大模型分析"
         except Exception as e:
-            note = f"大模型调用失败({type(e).__name__})，已改用关键词模式"
+            note = f"大模型调用失败({type(e).__name__}) {getattr(e, 'code', '')}，已改用关键词模式"
+            print(getattr(e, "read", lambda: b"")().decode("utf-8", "replace"))
+
     if items is None:
         items = by_rules(reviews)
     items.sort(key=lambda x: (x["topic"] not in URGENT, -len(x["ids"])))
