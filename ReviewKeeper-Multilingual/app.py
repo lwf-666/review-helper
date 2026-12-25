@@ -290,7 +290,7 @@ b.onclick=async()=>{
   if(!r.ok)throw Error('服务返回 HTTP '+r.status);
   render(cleanResult(await r.json()));
  }catch(e){
-  $('mode').textContent=report?report.mode:'分析失败';$('mode').className='mode';s.className='status error';s.textContent='Error. Is app.py running?'+(report?' (previous result kept)':'');
+  $('mode').textContent=report?report.mode:'分析失败';$('mode').className='mode';s.className='status error';s.textContent='分析失败：请确认服务窗口仍在运行，然后重试（或重新双击 start.bat）。'+(report?' 下方保留上次结果。':'');
  }finally{busy=false;t.readOnly=false;$('sample').disabled=false;$('clear').disabled=!t.value;b.disabled=!lines().length||lines().length>200;$('export').disabled=false;b.replaceChildren(icon('spark'),document.createTextNode(T('analyze')))}
 };
 $('voiceAll').onclick=()=>{if(!report)return;const txt=report.items.map(x=>x.topic+'. '+x.action+'. '+x.reply).join(' ... ');speak(txt)};
