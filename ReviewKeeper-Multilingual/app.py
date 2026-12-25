@@ -205,7 +205,7 @@ const URGENT_TOKENS=["卫生","食品安全","异物","变质","Hygiene","contam
 let lang=localStorage.getItem("rk_lang")||"zh";
 let imgs=[],hasImages=false;
 const MAX_IMAGES=4;
-const T=(k,v)=>{const d=I18N[lang]||I18N.zh;return (d[k]!=null?d[k]:I18N.zh[k]).replace(/\{(\w+)\}/g,(_,x)=>v&&v[x]!=null?v[x]:"")};
+const T=(k,v)=>{const d=I18N[lang]||I18N.zh;const s=d[k]!=null?d[k]:I18N.zh[k];const rep=x=>typeof x==='string'?x.replace(/\{(\w+)\}/g,(_,y)=>v&&v[y]!=null?v[y]:""):x;return Array.isArray(s)?s.map(rep):rep(s)};
 const isUrgent=topic=>URGENT_TOKENS.some(k=>topic.toLowerCase().includes(k.toLowerCase()));
 function applyLang(){
  const d=I18N[lang]||I18N.zh;
