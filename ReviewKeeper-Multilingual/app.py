@@ -344,34 +344,7 @@ class H(BaseHTTPRequestHandler):
                       "application/json")
 
 
-def ensure_api_key():
-    # 首次运行且未配置密钥时，提示用户输入并写入 config.json（含默认地址与模型）
-    if os.getenv("LLM_KEY"):
-        return
-    print("=" * 52, flush=True)
-    print("首次使用：请粘贴你的 API Key 后按回车", flush=True)
-    print("（留空直接回车 = 使用关键词演示模式，无需密钥）", flush=True)
-    print("=" * 52, flush=True)
-    try:
-        key = input("API Key: ").strip()
-    except EOFError:
-        key = ""
-    if not key:
-        print("未填写密钥，将以关键词演示模式运行。", flush=True)
-        return
-    cfg = {"LLM_URL": "https://api.openai-next.com/v1/chat/completions",
-           "LLM_KEY": key, "LLM_MODEL": "gpt-6.2-sol", "LLM_VISION_MODEL": "gpt-6.2-sol"}
-    with open(_cfg, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, ensure_ascii=False, indent=2)
-    os.environ["LLM_KEY"] = key
-    os.environ.setdefault("LLM_URL", cfg["LLM_URL"])
-    os.environ.setdefault("LLM_MODEL", cfg["LLM_MODEL"])
-    os.environ.setdefault("LLM_VISION_MODEL", cfg["LLM_VISION_MODEL"])
-    print("已保存配置到 config.json（请勿提交到 GitHub）。", flush=True)
-
-
 if __name__ == "__main__":
-    ensure_api_key()
     port = int(os.environ.get("PORT", 8000))
     print("打开 http://localhost:%d" % port, flush=True)
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
