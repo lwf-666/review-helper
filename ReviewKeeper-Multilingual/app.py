@@ -4,7 +4,7 @@
 配置: 同目录 config.json（LLM_URL / LLM_KEY / LLM_MODEL / LLM_VISION_MODEL），密钥只留本地/服务端。
 支持 5 种语言（中/英/粤/法/俄）界面与输出、文字+图片输入、文字+语音+图表+报告多模态输出。
 """
-import base64, json, os, re, urllib.request
+import base64, json, os, re, shutil, subprocess, sys, threading, time, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -344,7 +344,65 @@ class H(BaseHTTPRequestHandler):
                       "application/json")
 
 
+def _setup_and_run(port):
+    """供 start.bat 调用：首次提示填密钥、清理占用端口的旧进程、启动后打开浏览器。"""
+    # 1) 首次运行且未配置密钥时提示输入
+    if not os.getenv("LLM_KEY"):
+        print("=" * 50, flush=True)
+        print("首次使用：请粘贴你的 API Key 后按回车", flush=True)
+        print("（留空直接回车 = 使用关键词演示模式，无需密钥）", flush=True)
+        print("=" * 50, flush=True)
+        try:
+            key = input("API Key: ").strip()
+        except EOFError:
+            key = ""
+        if key:
+            cfg = {"LLM_URL": "https://api.openai-next.com/v1/chat/completions",
+                   "LLM_KEY": key, "LLM_MODEL": "gpt-6.2-sol", "LLM_VISION_MODEL": "gpt-6.2-sol"}
+            with open(_cfg, "w", encoding="utf-8") as f:
+                json.dump(cfg, f, ensure_ascii=False, indent=2)
+            os.environ["LLM_KEY"] = key
+            os.environ.setdefault("LLM_URL", cfg["LLM_URL"])
+            os.environ.setdefault("LLM_MODEL", cfg["LLM_MODEL"])
+            os.environ.setdefault("LLM_VISION_MODEL", cfg["LLM_VISION_MODEL"])
+            print("已保存配置到 config.json（请勿提交到 GitHub）。", flush=True)
+        else:
+            print("未填写密钥，将以关键词演示模式运行。", flush=True)
+
+    # 2) 结束占用本端口的旧 python 服务，避免多进程冲突
+    netstat = shutil.which("netstat")
+    taskkill = shutil.which("taskkill")
+    if netstat and taskkill:
+        try:
+            out = subprocess.check_output([netstat, "-ano"], text=True, errors="ignore")
+            for line in out.splitlines():
+                if (":%d" % port) in line and "LISTENING" in line.upper():
+                    parts = line.split()
+                    pid = parts[-1]
+                    if pid.isdigit() and int(pid) != os.getpid():
+                        subprocess.run([taskkill, "/F", "/PID", pid],
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            time.sleep(1)
+        except Exception:
+            pass
+
+    # 3) 服务启动后自动打开浏览器
+    def _open():
+        time.sleep(1.5)
+        try:
+            webbrowser.open("http://localhost:%d" % port)
+        except Exception:
+            pass
+    threading.Thread(target=_open, daemon=True).start()
+
+    print("正在启动服务，请稍候… 打开 http://localhost:%d" % port, flush=True)
+    ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8000))
-    print("打开 http://localhost:%d" % port, flush=True)
-    ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
+    if "--setup" in sys.argv:
+        _setup_and_run(port)
+    else:
+        print("打开 http://localhost:%d" % port, flush=True)
+        ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
