@@ -1,0 +1,6 @@
+{
+  "LLM_URL": "https://api.openai-next.com/v1/chat/completions",
+  "LLM_KEY": "sk-cXyjpz6OqaKlwsh1nQPZU16ShuM0jRbrdwIo923dc21YuAEK",
+  "LLM_MODEL": "gpt-6.2-sol",
+  "LLM_VISION_MODEL": "gpt-6.2-sol"
+}
