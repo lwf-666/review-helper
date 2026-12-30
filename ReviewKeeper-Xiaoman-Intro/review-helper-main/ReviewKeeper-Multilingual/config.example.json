@@ -1,0 +1,7 @@
+{
+  "LLM_URL": "https://api.openai-next.com/v1/chat/completions",
+  "LLM_KEY": "在这里填你的 API Key（不要提交真实密钥）",
+  "LLM_MODEL": "在这里填模型名",
+  "LLM_VISION_MODEL": "在这里填视觉模型名（可选）",
+  "LLM_EMBED_MODEL": "text-embedding-3-small"
+}
